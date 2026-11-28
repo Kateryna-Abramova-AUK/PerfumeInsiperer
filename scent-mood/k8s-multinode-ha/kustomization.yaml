@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: scent-mood-ha
+resources:
+  - ../k8s
+configMapGenerator:
+  - name: scent-mood-runtime
+    literals:
+      - API_UPSTREAM=http://backend.scent-mood-ha.svc.cluster.local:8080
+      - POSTGRES_DB=scent_mood
+      - SPRING_PROFILES_ACTIVE=postgres
+      - SCENT_MOOD_SECURE_COOKIE=false
+images:
+  - name: scent-mood-backend
+    newName: ghcr.io/kateryna-abramova-auk/perfumeinsiperer-backend
+    digest: sha256:335415ba744fa74bd7368bc53438c0b07ed9aece867cc82aef1de465f3de0829
+  - name: scent-mood-frontend
+    newName: ghcr.io/kateryna-abramova-auk/perfumeinsiperer-frontend
+    digest: sha256:d0a2f2dbd8f654d9a97c6e6c3a2e32edfdfe399d1e3ebfc33d5fc772b5de6a04
+patches:
+  - path: backend.yaml
+  - path: frontend.yaml
+  - path: database.yaml
