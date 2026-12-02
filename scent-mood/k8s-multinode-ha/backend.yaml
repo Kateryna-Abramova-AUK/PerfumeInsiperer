@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scent-mood-backend
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  template:
+    spec:
+      nodeSelector:
+        scent-mood.io/worker: "true"
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: scent-mood-backend
+              topologyKey: kubernetes.io/hostname
+      initContainers:
+        - name: wait-for-database
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: scent-mood-runtime
+                  key: POSTGRES_DB
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 96Mi
+      containers:
+        - name: api
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: null
+              valueFrom:
+                configMapKeyRef:
+                  name: scent-mood-runtime
+                  key: SPRING_PROFILES_ACTIVE
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: scent-mood-runtime
+                  key: POSTGRES_DB
+            - name: SCENT_MOOD_SECURE_COOKIE
+              valueFrom:
+                configMapKeyRef:
+                  name: scent-mood-runtime
+                  key: SCENT_MOOD_SECURE_COOKIE
+            - name: DATABASE_URL
+              value: jdbc:postgresql://database:5432/$(POSTGRES_DB)
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi
+          readinessProbe:
+            periodSeconds: 3
+            timeoutSeconds: 2
+          livenessProbe:
+            periodSeconds: 10
+            timeoutSeconds: 2

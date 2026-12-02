@@ -61,6 +61,8 @@ python etl/catalog.py --output catalog.json --sql-output catalog-import.sql
 
 ## Minikube
 
+The [multi-node HA demo](k8s-multinode-ha/README.md) uses a separate profile, the published images from `d4c30e0`, and a timestamped backend pod failover trace.
+
 From the project root, start a demo cluster and load the two application images.
 
 ```sh
