@@ -1,0 +1,152 @@
+{
+  "context": "kubernetes-admin@mk",
+  "client_pod": "ha-client-d52e6e7e",
+  "service": "http://scent-mood-frontend.scent-mood-ha.svc.cluster.local",
+  "target_interval_ms": 250,
+  "request_timeout_seconds": 2,
+  "client_retries": 0,
+  "smoke": [
+    "Home, JS asset, API health, and recommendations passed at http://scent-mood-frontend.scent-mood-ha.svc.cluster.local",
+    "Recommendations: Lost Cherry, A City on Fire, Slow Explosions"
+  ],
+  "before": [
+    {
+      "app": "scent-mood-backend",
+      "name": "scent-mood-backend-6fcf69688b-cnsbp",
+      "uid": "08a1f5b1-abb6-430c-9145-da7c0714247a",
+      "node": "k8s-multinode-ha-m03",
+      "ready": true,
+      "images": [
+        "docker.io/library/scent-mood-backend:1.1.0"
+      ]
+    },
+    {
+      "app": "scent-mood-backend",
+      "name": "scent-mood-backend-6fcf69688b-zv92h",
+      "uid": "a43fda11-346d-46a2-839d-42c8318ab530",
+      "node": "k8s-multinode-ha-m02",
+      "ready": true,
+      "images": [
+        "docker.io/library/scent-mood-backend:1.1.0"
+      ]
+    },
+    {
+      "app": "scent-mood-database",
+      "name": "scent-mood-database-0",
+      "uid": "26483337-ceba-4f50-95f9-c1350974ac88",
+      "node": "k8s-multinode-ha",
+      "ready": true,
+      "images": [
+        "postgres:17-alpine"
+      ]
+    },
+    {
+      "app": "scent-mood-frontend",
+      "name": "scent-mood-frontend-77567965bd-h8n2z",
+      "uid": "7257a579-acc3-464d-9cba-d0cb6921307f",
+      "node": "k8s-multinode-ha-m02",
+      "ready": true,
+      "images": [
+        "docker.io/library/scent-mood-frontend:1.1.0"
+      ]
+    },
+    {
+      "app": "scent-mood-frontend",
+      "name": "scent-mood-frontend-77567965bd-kjhxc",
+      "uid": "0e848242-9393-421c-a678-4129fc73e3f0",
+      "node": "k8s-multinode-ha-m03",
+      "ready": true,
+      "images": [
+        "docker.io/library/scent-mood-frontend:1.1.0"
+      ]
+    }
+  ],
+  "deleted": {
+    "app": "scent-mood-backend",
+    "name": "scent-mood-backend-6fcf69688b-cnsbp",
+    "uid": "08a1f5b1-abb6-430c-9145-da7c0714247a",
+    "node": "k8s-multinode-ha-m03",
+    "ready": true,
+    "images": [
+      "docker.io/library/scent-mood-backend:1.1.0"
+    ]
+  },
+  "deletion_requested_utc": "2026-12-03T01:03:08.933+00:00",
+  "deletion_returned_utc": "2026-12-03T01:03:09.126+00:00",
+  "replacement_ready_utc": "2026-12-03T01:03:22.907+00:00",
+  "after": [
+    {
+      "app": "scent-mood-backend",
+      "name": "scent-mood-backend-6fcf69688b-zj6z7",
+      "uid": "9373a9f5-5ecc-42bb-8c5e-3f2d938949d7",
+      "node": "k8s-multinode-ha-m03",
+      "ready": true,
+      "images": [
+        "docker.io/library/scent-mood-backend:1.1.0"
+      ]
+    },
+    {
+      "app": "scent-mood-backend",
+      "name": "scent-mood-backend-6fcf69688b-zv92h",
+      "uid": "a43fda11-346d-46a2-839d-42c8318ab530",
+      "node": "k8s-multinode-ha-m02",
+      "ready": true,
+      "images": [
+        "docker.io/library/scent-mood-backend:1.1.0"
+      ]
+    },
+    {
+      "app": "scent-mood-database",
+      "name": "scent-mood-database-0",
+      "uid": "26483337-ceba-4f50-95f9-c1350974ac88",
+      "node": "k8s-multinode-ha",
+      "ready": true,
+      "images": [
+        "postgres:17-alpine"
+      ]
+    },
+    {
+      "app": "scent-mood-frontend",
+      "name": "scent-mood-frontend-77567965bd-h8n2z",
+      "uid": "7257a579-acc3-464d-9cba-d0cb6921307f",
+      "node": "k8s-multinode-ha-m02",
+      "ready": true,
+      "images": [
+        "docker.io/library/scent-mood-frontend:1.1.0"
+      ]
+    },
+    {
+      "app": "scent-mood-frontend",
+      "name": "scent-mood-frontend-77567965bd-kjhxc",
+      "uid": "0e848242-9393-421c-a678-4129fc73e3f0",
+      "node": "k8s-multinode-ha-m03",
+      "ready": true,
+      "images": [
+        "docker.io/library/scent-mood-frontend:1.1.0"
+      ]
+    }
+  ],
+  "first_request_utc": "2026-12-03T01:03:05.775+00:00",
+  "last_request_utc": "2026-12-03T01:03:28.113+00:00",
+  "requests": 90,
+  "http_status_counts": {
+    "200": 90
+  },
+  "phases": {
+    "before": {
+      "requests": 13,
+      "failed": 0
+    },
+    "deletion_to_recovery": {
+      "requests": 56,
+      "failed": 0
+    },
+    "after": {
+      "requests": 21,
+      "failed": 0
+    }
+  },
+  "invalid_or_failed_requests": 0,
+  "longest_interval_between_requests_ms": 314.0,
+  "max_latency_ms": 314.0
+}

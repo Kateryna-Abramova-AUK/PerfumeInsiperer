@@ -1,101 +1,574 @@
-# Scent Mood
+# Scent Mood — Find Your Scent
 
-Find Your Scent recommends fragrances by mood and explains why they fit. The standalone app uses a Java 21, Spring Boot, and Maven backend and a React, JSX, and Vite frontend.
+Scent Mood is a fragrance discovery application that helps users find
+perfumes based on their mood, preferred notes, fragrance family, season,
+and time of day.
+
+The application provides explainable recommendations, a searchable
+fragrance catalog, and a personal shortlist.
+
+## Features
+
+- Mood-based fragrance recommendations.
+- Search by fragrance name or brand.
+- Filtering by notes, family, season, and time of day.
+- Explanations based on matching notes, accords, and curated mood tags.
+- Persistent personal shortlist.
+- Responsive interface for desktop and mobile devices.
+- Independent catalog updates through an ETL pipeline.
+
+## Architecture
+
+The application consists of three main components:
+
+| Component | Technology | Responsibility |
+| --- | --- | --- |
+| Frontend | React, JSX, Vite, Nginx | User interface and API proxy |
+| Backend | Java 21, Spring Boot, Maven | REST API, filtering, recommendations |
+| Database | PostgreSQL 17, Flyway | Fragrance catalog and shortlist storage |
+
+Additional infrastructure:
+
+- Docker and Docker Compose for local deployment.
+- GitHub Actions for continuous integration and image publishing.
+- GitHub Container Registry (GHCR) for application images.
+- Kubernetes and Minikube for multi-node deployment.
+- Terraform for AWS S3 catalog storage infrastructure.
+- Python for catalog validation, transformation, and import generation.
+
+### Application data flow
+
+```mermaid
+flowchart TD
+    User[Browser] --> Frontend[React / Nginx]
+    Frontend --> Backend[Spring Boot REST API]
+    Backend --> Discovery[Recommendation and filtering logic]
+    Backend --> Database[(PostgreSQL)]
+    Dataset[Fragrance dataset] --> ETL[Python ETL]
+    ETL --> SQL[Transactional SQL import]
+    SQL --> Database
+    ETL --> Snapshot[JSON snapshot]
+    Snapshot -. Optional publishing .-> S3[AWS S3]
+```
+
+PostgreSQL is the single source of truth for the runtime catalog and
+shortlist. Catalog updates do not require rebuilding or restarting
+the application.
+
+## Repository structure
+
+```text
+PerfumeInsiperer/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── publish-catalog.yml
+└── scent-mood/
+    ├── backend/
+    ├── frontend/
+    ├── database/
+    │   └── migrations/
+    ├── etl/
+    │   ├── catalog.py
+    │   └── fragrances.json
+    ├── e2e/
+    ├── infra/
+    │   └── terraform/
+    ├── k8s/
+    │   ├── evidence/
+    │   ├── namespace.yaml
+    │   ├── configmap.yaml
+    │   ├── secret.example.yaml
+    │   ├── database.yaml
+    │   ├── backend.yaml
+    │   ├── frontend.yaml
+    │   ├── demo_shortlist.py
+    │   ├── measure.py
+    │   └── README.md
+    ├── docker-compose.yml
+    ├── README.md
+    └── Run.md
+```
 
 ## Run locally
 
-With Docker Desktop running, open this project directory and run:
+### Prerequisites
 
-```sh
-docker compose up --build
+- Git
+- Docker with Docker Compose v2
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Kateryna-Abramova-AUK/PerfumeInsiperer.git
+cd PerfumeInsiperer/scent-mood
 ```
 
-Open [Find Your Scent](http://localhost:15173/finder). Choose **Mysterious**, **Cherry**, and **Evening**, then select **Find fragrances**. **Lost Cherry** comes first, with Black Cherry and its curated Mysterious tag listed in the explanation.
+Build and start the application:
 
-Compose starts the frontend and backend. The API is at <http://localhost:18080/api/health>. The finder and [catalog](http://localhost:15173/catalog) share the nine fragrances in `backend/src/main/resources/fragrances.json`. Both ports bind to loopback. Copy `.env.example` to `.env` to override them. Stop the stack with `docker compose down`.
-
-## Development and tests
-
-- `frontend/` contains the React and Vite site. Run `npm ci`, then `npm run lint` or `npm run dev` there. Vite proxies `/api` to port 8080 for a locally started Spring Boot process. Set `API_PROXY_TARGET=http://localhost:18080` to use the Compose backend.
-- `backend/` contains the Java 21 and Spring Boot API. Run `mvn test` there for the ranking and filtering tests. The backend Docker build also runs these tests.
-- `e2e/` contains browser tests that use the real API. From that directory, run `npm ci`, `npx playwright install chromium`, then `npm test` with Compose running. Set `SCENT_MOOD_URL` if you changed the frontend port.
-- The illustrated landing page uses local WebP art and bundled typefaces. The font licenses are in `frontend/public/assets/`.
-
-The shortlist uses an HttpOnly cookie to identify the browser. The two-service quick start stores saves in a local Compose volume. Start the PostgreSQL demo from the same directory with the overlay below. Flyway applies the shortlist migrations, and PostgreSQL stores saves on its own volume.
-
-```sh
-docker compose -f docker-compose.yml -f docker-compose.postgres.yml up --build --wait
+```bash
+docker compose up -d --build --wait
 ```
 
-Catalog search matches a partial fragrance name or brand without regard to case. Select exact notes to require every selected note, and combine them with the season, family, and time-of-day filters. Year-round fragrances match any season, and fragrances tagged for both times match either time.
+Open:
 
-## API
-
-| Method and path | Parameters or behavior |
+| Resource | URL |
 | --- | --- |
-| `GET /api/health` | Backend readiness |
-| `GET /api/options` | Moods, note choices, families, seasons, and times |
-| `POST /api/recommendations` | JSON body with one or two mood IDs and optional preferences |
-| `GET /api/catalog` | Optional `q`, `notes`, `family`, `season`, and `time` |
-| `GET /api/shortlist` | Loads saved fragrances and sets the visitor cookie on the first request |
-| `PUT /api/shortlist/{id}` | Saves the fragrance for the current visitor |
-| `DELETE /api/shortlist/{id}` | Removes the fragrance for the current visitor |
+| Application | http://localhost:15173 |
+| Fragrance finder | http://localhost:15173/finder |
+| Catalog | http://localhost:15173/catalog |
+| Backend health | http://localhost:18080/api/health |
 
-Send `Content-Type: application/json` with the recommendation request:
+Docker Compose starts the frontend, backend, and PostgreSQL database.
 
-```json
-{"moods":["mysterious"],"preferredNote":"Cherry","timeOfDay":"Evening"}
+Flyway automatically applies database migrations and initializes the
+catalog with 28 fragrances.
+
+Both application ports bind to loopback. Copy `.env.example` to `.env`
+to override local configuration values.
+
+Check container status:
+
+```bash
+docker compose ps
 ```
 
-Use `family` for the optional fragrance family. The catalog endpoint accepts comma-separated `notes`. Recommendations return the matching moods and the actual notes, accords, or tags that earned points. The Cherry preference matches Black Cherry or Wild Cherry and reports the catalog's exact note.
+Stop the application:
 
-## Catalog snapshots
-
-Both shortlist modes use the bundled JSON for the finder and catalog. The separate `etl/fragrances.json` collection feeds the catalog publishing workflow. Keep stable IDs attached to the same fragrances when editing either file.
-
-```sh
-python etl/catalog.py --output catalog.json --sql-output catalog-import.sql
+```bash
+docker compose down
 ```
 
-`python etl/catalog.py --check-seed` checks the original collection against the first-release migration.
+The PostgreSQL volume preserves data between restarts. Do not use
+`docker compose down -v` unless you intentionally want to delete
+the local database.
 
-## Minikube
+## Recommendation logic
 
-The [multi-node HA demo](k8s-multinode-ha/README.md) uses a separate profile, the published images from `d4c30e0`, and a timestamped backend pod failover trace.
+The recommendation engine supports six moods:
 
-From the project root, start a demo cluster and load the two application images.
+- Angelic
+- Joyful
+- Mysterious
+- Cozy
+- Candy-like
+- Forest-like
 
-```sh
-minikube start -p scent-mood-demo --driver=docker
-docker build -f backend/Dockerfile -t scent-mood-backend:local .
-docker build -f frontend/Dockerfile -t scent-mood-frontend:local .
-minikube -p scent-mood-demo image load scent-mood-backend:local
-minikube -p scent-mood-demo image load scent-mood-frontend:local
+Users can select one or two moods and optionally specify a preferred
+note, fragrance family, and time of day.
+
+The scoring algorithm uses:
+
+| Matching signal | Score |
+| --- | --- |
+| Curated mood tag | +3 per mood |
+| Matching note or accord | +1 per unique signal, maximum +2 per mood |
+| Preferred note | +2 |
+
+Fragrances without a matching mood are excluded. Results are ranked
+first by the number of matched moods and then by the total score.
+
+The application returns up to three recommendations. It explains the
+actual notes, accords, and mood tags that contributed to each result.
+
+The Cherry preference also recognizes Black Cherry and Wild Cherry.
+
+Example:
+
+- Mood: Mysterious
+- Preferred note: Cherry
+- Time of day: Evening
+
+Expected recommendations:
+
+1. Lost Cherry
+2. A City on Fire
+3. Slow Explosions
+
+The current implementation uses deterministic scoring rather than
+machine learning or vector similarity.
+
+## Database
+
+PostgreSQL stores two application tables:
+
+### fragrance
+
+Stores fragrance metadata, including:
+
+- Stable fragrance ID
+- Name and brand
+- Notes and accords
+- Mood tags
+- Fragrance family
+- Seasons and times of day
+- Source URL
+- Active status
+
+### shortlist_item
+
+Stores fragrances saved by individual browser visitors.
+
+The composite primary key consists of `visitor_id` and `fragrance_id`.
+A foreign key references `fragrance.id`.
+
+```mermaid
+erDiagram
+    FRAGRANCE ||--o{ SHORTLIST_ITEM : referenced_by
+    FRAGRANCE {
+        text id PK
+        text name
+        text brand
+        text_array notes
+        text_array accords
+        text_array moods
+        text family
+        text_array seasons
+        text_array times
+        text source_url
+        boolean active
+    }
+    SHORTLIST_ITEM {
+        uuid visitor_id PK
+        text fragrance_id PK,FK
+        timestamptz saved_at
+    }
 ```
 
-Copy `k8s/secret.example.yaml` to `k8s/secret.local.yaml` and replace the password. Deploy into a dedicated namespace.
+The application identifies visitors using an HttpOnly cookie.
+No user registration is required.
 
-```sh
-kubectl --context scent-mood-demo create namespace scent-mood
-kubectl --context scent-mood-demo -n scent-mood apply -f k8s/secret.local.yaml
-kubectl --context scent-mood-demo -n scent-mood apply -k k8s
-kubectl --context scent-mood-demo -n scent-mood rollout status deployment/scent-mood-frontend
-python k8s/demo_shortlist.py --context scent-mood-demo
+Flyway manages schema changes through versioned SQL migrations:
+
+| Migration | Purpose |
+| --- | --- |
+| V001 | Create catalog and shortlist tables |
+| V002 | Initialize the fragrance catalog |
+| V003 | Historical shortlist reference adjustment |
+| V004 | Restore the shortlist foreign key |
+
+Previously applied migrations must not be edited.
+
+## REST API
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/api/health` | Backend and database health |
+| GET | `/api/options` | Available moods and filter options |
+| GET | `/api/catalog` | Search and filter fragrances |
+| GET | `/api/recommendations` | Get recommendations using query parameters |
+| POST | `/api/recommendations` | Get recommendations using a JSON request |
+| GET | `/api/shortlist` | Load saved fragrances and initialize visitor cookie |
+| PUT | `/api/shortlist/{id}` | Save a fragrance |
+| DELETE | `/api/shortlist/{id}` | Remove a saved fragrance |
+
+Example recommendation request:
+
+```bash
+curl -fsS http://localhost:15173/api/recommendations \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "moods": ["mysterious"],
+    "preferredNote": "Cherry",
+    "timeOfDay": "Evening"
+  }'
 ```
 
-The script saves Lost Cherry, replaces the Spring Boot pod, and checks the same visitor's shortlist through the new pod. The PostgreSQL StatefulSet keeps its data on a persistent volume claim. To open the demo in a browser, forward the frontend service and visit <http://localhost:15174/catalog>.
+Example catalog search:
 
-```sh
-kubectl --context scent-mood-demo -n scent-mood port-forward service/scent-mood-frontend 15174:80
+```bash
+curl -fsS \
+  'http://localhost:15173/api/catalog?q=Glaciers'
 ```
 
-## Release workflows and S3
+The catalog supports `q`, `notes`, `family`, `season`, and `time`
+parameters.
 
-The Git repository's root workflow lints the frontend and runs Maven tests before building the Compose stack and running Playwright against PostgreSQL. It checks that the Nginx master is unprivileged, that the app and API respond through the frontend, and that a saved fragrance survives backend replacement. Maven reports, Playwright HTML and JUnit reports, and failure traces are available as workflow artifacts.
+Name and brand searches are case-insensitive. Selected notes use
+exact matching, and all selected notes must be present.
 
-Successful pushes to `main` publish both images to GitHub Container Registry under `sha-<full-commit-sha>` tags. The workflow reuses a commit tag it can already resolve and records both image digests in the job summaries. The Nginx container listens on port 8080 as UID 101. Compose keeps the existing host port, and Kubernetes keeps Service port 80.
+Year-round fragrances match any season.
 
-`infra/terraform` defines a private, versioned S3 bucket with encryption and a TLS-only bucket policy. Supply `aws_region` and a globally unique `catalog_bucket_name` when planning. After provisioning, attach the output publisher policy to a GitHub OIDC role whose trust is limited to this repository's `catalog-publishing` environment. In that GitHub environment set `AWS_REGION`, `CATALOG_BUCKET`, and `CATALOG_PUBLISH_ROLE_ARN`.
+## ETL and catalog updates
 
-The manual catalog workflow validates and writes `catalog/latest.json`. S3 retains earlier object versions. To release a snapshot to a database, retrieve the chosen object version with an authorized reader and use `etl/catalog.py --input` to generate its SQL import.
+The initial dataset is stored in `etl/fragrances.json`.
 
+The Python ETL script validates and normalizes fragrance records,
+checks stable identifiers, and generates JSON snapshots and SQL imports.
+
+Validate the initial dataset:
+
+```bash
+python3 etl/catalog.py --check-seed
+```
+
+Generate a snapshot and SQL import:
+
+```bash
+ETL_DIR=$(mktemp -d)
+
+python3 etl/catalog.py \
+  --output "$ETL_DIR/catalog.json" \
+  --sql-output "$ETL_DIR/catalog-import.sql"
+```
+
+Import the catalog into a running local PostgreSQL database:
+
+```bash
+docker compose exec -T database \
+  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  --single-transaction -v ON_ERROR_STOP=1' \
+  < "$ETL_DIR/catalog-import.sql"
+```
+
+The import:
+
+- Updates existing fragrances using stable IDs.
+- Inserts new fragrances.
+- Marks missing fragrances as inactive instead of deleting them.
+- Preserves existing shortlist references.
+- Runs within a single database transaction.
+
+Inactive fragrances are excluded from the active catalog and
+recommendations. Their database records and shortlist references
+remain preserved.
+
+Repeated imports and dynamic catalog updates have been tested
+successfully. A modified fragrance became available through the API
+without replacing the backend container.
+
+The `--check-seed` option checks the initial dataset against V002.
+Future catalog snapshots can be validated using `--input` without
+modifying historical migrations.
+
+## Development and testing
+
+Development prerequisites:
+
+- Java 21
+- Maven
+- Node.js 24
+- Python 3
+
+### Backend tests
+
+```bash
+cd backend
+mvn -B -ntp clean test
+cd ..
+```
+
+### Frontend development
+
+```bash
+cd frontend
+npm ci
+npm run lint
+npm run build
+```
+
+To use the running Compose backend during frontend development:
+
+```bash
+API_PROXY_TARGET=http://localhost:18080 npm run dev
+```
+
+### End-to-end tests
+
+Start Docker Compose before running the tests.
+
+```bash
+cd e2e
+npm ci
+npx playwright install --with-deps chromium
+npm test
+cd ..
+```
+
+The Playwright suite covers recommendations, catalog filtering,
+responsive behavior, shortlist operations, and PostgreSQL catalog
+integration.
+
+Latest local verification:
+
+| Check | Result |
+| --- | --- |
+| Java unit tests | 6 passed |
+| Playwright against Docker Compose | 4 passed |
+| Playwright against Kubernetes | 4 passed |
+| Frontend lint | Passed |
+| Production frontend build | Passed |
+| npm audit | 0 reported vulnerabilities |
+| ETL validation | 28 fragrances |
+
+The illustrated landing page uses local WebP artwork and bundled
+typefaces. Font licenses are available in `frontend/public/assets/`.
+
+## CI/CD
+
+The `.github/workflows/ci.yml` workflow runs on pushes and pull requests.
+
+```mermaid
+flowchart TD
+    Git[Push or pull request] --> Lint[Frontend lint]
+    Git --> Unit[Backend unit tests]
+    Lint --> Integration[Compose build and integration tests]
+    Unit --> Integration
+    Integration --> Condition{Push to main?}
+    Condition -->|Yes| Publish[Publish images to GHCR]
+    Condition -->|No| Complete[Validation complete]
+```
+
+The integration stage performs:
+
+- ETL seed validation.
+- Docker Compose build and startup.
+- Playwright tests against PostgreSQL.
+- Nginx non-root and API proxy verification.
+- Shortlist persistence verification after backend replacement.
+
+Maven and Playwright test reports are uploaded as workflow artifacts.
+Failure logs are collected before the test environment is removed.
+
+Successful pushes to `main` publish frontend and backend images
+to GHCR using `sha-<full-commit-sha>` tags.
+
+Published image digests are used in Kubernetes manifests to identify
+specific container images.
+
+Image publication is automated. Kubernetes deployment remains an
+explicit operational step.
+
+## Kubernetes and high availability
+
+The multi-node Minikube deployment uses:
+
+- One control-plane node.
+- Two worker nodes.
+- Two frontend replicas.
+- Two backend replicas.
+- One PostgreSQL StatefulSet.
+- ClusterIP Services and a headless database Service.
+- ConfigMap and Secret.
+- Readiness, liveness, and startup probes where applicable.
+- CPU and memory requests and limits.
+- Required pod anti-affinity.
+- A 1 Gi persistent volume claim.
+
+The application layer has been tested by deleting a backend pod
+while sending requests through the frontend Service.
+
+Latest experiment:
+
+| Metric | Result |
+| --- | --- |
+| Successful requests | 90/90 |
+| Requests during recovery | 56 |
+| Failed or invalid requests | 0 |
+| Backend replacement readiness | 13.974 seconds |
+| Maximum request interval | 314 ms |
+| Client retries | 0 |
+
+No interruption was observed at the measurement resolution.
+
+PostgreSQL remains a single point of failure. The experiment does not
+demonstrate database or complete node-failure tolerance.
+
+See [Kubernetes deployment and HA experiments](k8s/README.md)
+for deployment instructions and recorded evidence.
+
+See [Operations Runbook](Run.md) for deployment, rollback,
+and troubleshooting procedures.
+
+## Infrastructure as Code
+
+The Terraform configuration in `infra/terraform/` defines AWS
+infrastructure for catalog snapshot storage.
+
+It includes:
+
+- Private S3 bucket.
+- Object versioning.
+- Server-side encryption.
+- Public access blocking.
+- TLS-only access policy.
+- Bucket ownership controls.
+- Restricted catalog publisher IAM policy.
+
+Example:
+
+```bash
+cd infra/terraform
+
+terraform init
+terraform validate
+
+terraform plan \
+  -var="aws_region=us-east-1" \
+  -var="catalog_bucket_name=YOUR_UNIQUE_BUCKET_NAME"
+```
+
+Use the same variables for `terraform apply` and `terraform destroy`.
+
+The Terraform lifecycle has been tested through provisioning,
+a subsequent no-change plan, and resource destruction.
+
+The infrastructure does not provision the Kubernetes cluster.
+Minikube is managed separately.
+
+## Catalog publishing to S3
+
+The manual `publish-catalog.yml` workflow validates the dataset
+and uploads `catalog/latest.json` to the versioned S3 bucket.
+
+To enable publishing:
+
+1. Provision the Terraform infrastructure.
+2. Configure a GitHub OIDC IAM role.
+3. Attach the generated publisher policy to that role.
+4. Restrict the role trust to this repository's
+   `catalog-publishing` environment.
+5. Configure the following GitHub environment variables:
+
+   - `AWS_REGION`
+   - `CATALOG_BUCKET`
+   - `CATALOG_PUBLISH_ROLE_ARN`
+
+The IAM role must be configured separately.
+
+S3 retains previous object versions. An authorized operator can
+retrieve a selected snapshot and generate a transactional SQL import
+using `etl/catalog.py --input`.
+
+Automatic S3-to-PostgreSQL synchronization is not implemented.
+
+## Limitations and future development
+
+Current limitations:
+
+- Small curated fragrance dataset.
+- Rule-based recommendation engine.
+- Single PostgreSQL instance.
+- Anonymous browser-based shortlist.
+- Manual Kubernetes deployment and catalog import.
+- External fragrance API integration is not implemented.
+
+Planned improvements:
+
+- Integration with an external fragrance data provider.
+- Automated catalog extraction and normalization.
+- Versioned dataset publishing and controlled database imports.
+- Feature-vector representations of fragrance metadata.
+- Cosine similarity for fragrance recommendations.
+- Evaluation of PostgreSQL with pgvector for larger datasets.
+- Improved personalization.
+- Database replication and automated backups.
+
+## Project context
+
+Developed as an individual final project for SDT 316 —
+Cloud and DevOps Fundamentals at American University Kyiv.
+
+The project demonstrates containerization, continuous integration,
+Infrastructure as Code, Kubernetes orchestration, persistent storage,
+application-level high availability, and operational verification.
