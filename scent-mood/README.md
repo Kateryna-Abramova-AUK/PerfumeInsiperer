@@ -441,44 +441,59 @@ explicit operational step.
 
 ## Kubernetes and high availability
 
-The multi-node Minikube deployment uses:
+The application runs on a local multi-node Kubernetes cluster
+with one control-plane node and two worker nodes.
 
-- One control-plane node.
-- Two worker nodes.
+The deployment includes:
+
 - Two frontend replicas.
 - Two backend replicas.
-- One PostgreSQL StatefulSet.
-- ClusterIP Services and a headless database Service.
-- ConfigMap and Secret.
-- Readiness, liveness, and startup probes where applicable.
+- A PostgreSQL StatefulSet with a 1 Gi persistent volume.
+- Kubernetes Services for internal communication.
+- ConfigMap and Secret resources.
+- Startup, readiness, and liveness probes.
 - CPU and memory requests and limits.
-- Required pod anti-affinity.
-- A 1 Gi persistent volume claim.
+- Pod anti-affinity to distribute application replicas across workers.
+- Rolling updates with one unavailable replica at a time.
 
-The application layer has been tested by deleting a backend pod
-while sending requests through the frontend Service.
+Frontend and backend images are published to GitHub Container
+Registry by GitHub Actions and pinned by SHA-256 digests in
+the Kubernetes manifests.
 
-Latest experiment:
+### High-availability results
 
-| Metric | Result |
-| --- | --- |
-| Successful requests | 90/90 |
-| Requests during recovery | 56 |
-| Failed or invalid requests | 0 |
-| Backend replacement readiness | 13.974 seconds |
-| Maximum request interval | 314 ms |
-| Client retries | 0 |
+Four backend pod failure experiments were conducted during
+the development and infrastructure refactoring process.
 
-No interruption was observed at the measurement resolution.
+| Experiment | Successful requests | During recovery | Recovery time |
+|---|---:|---:|---:|
+| Initial HA | 107/107 | 73 | 18.265 s |
+| Infrastructure refactoring | 81/81 | 47 | 11.675 s |
+| PostgreSQL architecture | 90/90 | 56 | 13.974 s |
+| Published GHCR release | 88/88 | 55 | 13.792 s |
 
-PostgreSQL remains a single point of failure. The experiment does not
-demonstrate database or complete node-failure tolerance.
+Across all experiments, 366 requests completed successfully,
+including 231 requests during backend recovery.
 
-See [Kubernetes deployment and HA experiments](k8s/README.md)
+The final experiment recorded:
+
+- Zero failed or invalid requests.
+- Maximum response latency of 234.3 ms.
+- Maximum interval between requests of 251.0 ms.
+- Successful backend replacement after 13.792 seconds.
+
+No application outage was observed at the sampling resolution
+of these experiments.
+
+PostgreSQL remains a single point of failure. The experiments
+demonstrate application-layer resilience to backend pod deletion,
+not complete infrastructure or database high availability.
+
+See [Kubernetes documentation](k8s/README.md)
 for deployment instructions and recorded evidence.
 
 See [Operations Runbook](Run.md) for deployment, rollback,
-and troubleshooting procedures.
+backup, and troubleshooting procedures.
 
 ## Infrastructure as Code
 

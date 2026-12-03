@@ -44,7 +44,7 @@ spec:
 
       containers:
         - name: web
-          image: ghcr.io/kateryna-abramova-auk/perfumeinsiperer-frontend@sha256:d0a2f2dbd8f654d9a97c6e6c3a2e32edfdfe399d1e3ebfc33d5fc772b5de6a04
+          image: ghcr.io/kateryna-abramova-auk/perfumeinsiperer-frontend@sha256:6b86dcec2e87b0c802de00518db1a8ba6304fda2b3f5977f06846741f11df35c
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

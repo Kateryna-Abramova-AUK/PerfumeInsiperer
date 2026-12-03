@@ -1,0 +1,152 @@
+{
+  "context": "kubernetes-admin@mk",
+  "client_pod": "ha-client-f374b7ab",
+  "service": "http://scent-mood-frontend.scent-mood-ha.svc.cluster.local",
+  "target_interval_ms": 250,
+  "request_timeout_seconds": 2,
+  "client_retries": 0,
+  "smoke": [
+    "Home, JS asset, API health, and recommendations passed at http://scent-mood-frontend.scent-mood-ha.svc.cluster.local",
+    "Recommendations: Lost Cherry, A City on Fire, Slow Explosions"
+  ],
+  "before": [
+    {
+      "app": "scent-mood-backend",
+      "name": "scent-mood-backend-564d6c5d7d-6r9hx",
+      "uid": "fae6e301-6aa6-401d-bf66-ab8a5771bf53",
+      "node": "k8s-multinode-ha-m02",
+      "ready": true,
+      "images": [
+        "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-backend@sha256:66b9d4614d20bc99e31eb28dded3b251b64c92141e1edb1c53a71ca2a8ddfc5d"
+      ]
+    },
+    {
+      "app": "scent-mood-backend",
+      "name": "scent-mood-backend-564d6c5d7d-j7jjj",
+      "uid": "9f6cedd7-0636-4fd0-9077-8aa3cdabcd41",
+      "node": "k8s-multinode-ha-m03",
+      "ready": true,
+      "images": [
+        "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-backend@sha256:66b9d4614d20bc99e31eb28dded3b251b64c92141e1edb1c53a71ca2a8ddfc5d"
+      ]
+    },
+    {
+      "app": "scent-mood-database",
+      "name": "scent-mood-database-0",
+      "uid": "26483337-ceba-4f50-95f9-c1350974ac88",
+      "node": "k8s-multinode-ha",
+      "ready": true,
+      "images": [
+        "postgres:17-alpine"
+      ]
+    },
+    {
+      "app": "scent-mood-frontend",
+      "name": "scent-mood-frontend-6b55f9f5bf-rnf8z",
+      "uid": "c2e3db37-c05e-4703-a69e-c2e3c78d372c",
+      "node": "k8s-multinode-ha-m03",
+      "ready": true,
+      "images": [
+        "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-frontend@sha256:6b86dcec2e87b0c802de00518db1a8ba6304fda2b3f5977f06846741f11df35c"
+      ]
+    },
+    {
+      "app": "scent-mood-frontend",
+      "name": "scent-mood-frontend-6b55f9f5bf-vchdr",
+      "uid": "b1a62372-0443-4f0f-9d79-ca4104aadf8a",
+      "node": "k8s-multinode-ha-m02",
+      "ready": true,
+      "images": [
+        "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-frontend@sha256:6b86dcec2e87b0c802de00518db1a8ba6304fda2b3f5977f06846741f11df35c"
+      ]
+    }
+  ],
+  "deleted": {
+    "app": "scent-mood-backend",
+    "name": "scent-mood-backend-564d6c5d7d-6r9hx",
+    "uid": "fae6e301-6aa6-401d-bf66-ab8a5771bf53",
+    "node": "k8s-multinode-ha-m02",
+    "ready": true,
+    "images": [
+      "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-backend@sha256:66b9d4614d20bc99e31eb28dded3b251b64c92141e1edb1c53a71ca2a8ddfc5d"
+    ]
+  },
+  "deletion_requested_utc": "2026-12-03T01:54:08.559+00:00",
+  "deletion_returned_utc": "2026-12-03T01:54:08.777+00:00",
+  "replacement_ready_utc": "2026-12-03T01:54:22.351+00:00",
+  "after": [
+    {
+      "app": "scent-mood-backend",
+      "name": "scent-mood-backend-564d6c5d7d-j7jjj",
+      "uid": "9f6cedd7-0636-4fd0-9077-8aa3cdabcd41",
+      "node": "k8s-multinode-ha-m03",
+      "ready": true,
+      "images": [
+        "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-backend@sha256:66b9d4614d20bc99e31eb28dded3b251b64c92141e1edb1c53a71ca2a8ddfc5d"
+      ]
+    },
+    {
+      "app": "scent-mood-backend",
+      "name": "scent-mood-backend-564d6c5d7d-nqgt8",
+      "uid": "b456bfef-8c0b-4f4e-a0cd-ad9986ed5b62",
+      "node": "k8s-multinode-ha-m02",
+      "ready": true,
+      "images": [
+        "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-backend@sha256:66b9d4614d20bc99e31eb28dded3b251b64c92141e1edb1c53a71ca2a8ddfc5d"
+      ]
+    },
+    {
+      "app": "scent-mood-database",
+      "name": "scent-mood-database-0",
+      "uid": "26483337-ceba-4f50-95f9-c1350974ac88",
+      "node": "k8s-multinode-ha",
+      "ready": true,
+      "images": [
+        "postgres:17-alpine"
+      ]
+    },
+    {
+      "app": "scent-mood-frontend",
+      "name": "scent-mood-frontend-6b55f9f5bf-rnf8z",
+      "uid": "c2e3db37-c05e-4703-a69e-c2e3c78d372c",
+      "node": "k8s-multinode-ha-m03",
+      "ready": true,
+      "images": [
+        "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-frontend@sha256:6b86dcec2e87b0c802de00518db1a8ba6304fda2b3f5977f06846741f11df35c"
+      ]
+    },
+    {
+      "app": "scent-mood-frontend",
+      "name": "scent-mood-frontend-6b55f9f5bf-vchdr",
+      "uid": "b1a62372-0443-4f0f-9d79-ca4104aadf8a",
+      "node": "k8s-multinode-ha-m02",
+      "ready": true,
+      "images": [
+        "ghcr.io/kateryna-abramova-auk/perfumeinsiperer-frontend@sha256:6b86dcec2e87b0c802de00518db1a8ba6304fda2b3f5977f06846741f11df35c"
+      ]
+    }
+  ],
+  "first_request_utc": "2026-12-03T01:54:05.687+00:00",
+  "last_request_utc": "2026-12-03T01:54:27.461+00:00",
+  "requests": 88,
+  "http_status_counts": {
+    "200": 88
+  },
+  "phases": {
+    "before": {
+      "requests": 12,
+      "failed": 0
+    },
+    "deletion_to_recovery": {
+      "requests": 55,
+      "failed": 0
+    },
+    "after": {
+      "requests": 21,
+      "failed": 0
+    }
+  },
+  "invalid_or_failed_requests": 0,
+  "longest_interval_between_requests_ms": 251.0,
+  "max_latency_ms": 234.3
+}
