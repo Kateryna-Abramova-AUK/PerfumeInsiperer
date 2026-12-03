@@ -67,7 +67,7 @@ spec:
 
       containers:
         - name: api
-          image: ghcr.io/kateryna-abramova-auk/perfumeinsiperer-backend@sha256:335415ba744fa74bd7368bc53438c0b07ed9aece867cc82aef1de465f3de0829
+          image: ghcr.io/kateryna-abramova-auk/perfumeinsiperer-backend@sha256:66b9d4614d20bc99e31eb28dded3b251b64c92141e1edb1c53a71ca2a8ddfc5d
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
