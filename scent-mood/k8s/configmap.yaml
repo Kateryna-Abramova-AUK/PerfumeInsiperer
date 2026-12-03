@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scent-mood-runtime
+  namespace: scent-mood-ha
+data:
+  API_UPSTREAM: "http://backend.scent-mood-ha.svc.cluster.local:8080"
+  POSTGRES_DB: "scent_mood"
+  SCENT_MOOD_SECURE_COOKIE: "false"

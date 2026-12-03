@@ -2,43 +2,81 @@ apiVersion: v1
 kind: Service
 metadata:
   name: scent-mood-frontend
+  namespace: scent-mood-ha
 spec:
-  selector:
-    app: scent-mood-frontend
   ports:
     - port: 80
       targetPort: 8080
+  selector:
+    app: scent-mood-frontend
+
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: scent-mood-frontend
+  namespace: scent-mood-ha
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: scent-mood-frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
   template:
     metadata:
       labels:
         app: scent-mood-frontend
     spec:
+      nodeSelector:
+        scent-mood.io/worker: "true"
+
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: scent-mood-frontend
+              topologyKey: kubernetes.io/hostname
+
       containers:
         - name: web
-          image: scent-mood-frontend:local
+          image: ghcr.io/kateryna-abramova-auk/perfumeinsiperer-frontend@sha256:d0a2f2dbd8f654d9a97c6e6c3a2e32edfdfe399d1e3ebfc33d5fc772b5de6a04
           imagePullPolicy: IfNotPresent
-          securityContext:
-            runAsNonRoot: true
           ports:
             - containerPort: 8080
+
           env:
-            - name: POD_NAMESPACE
-              valueFrom:
-                fieldRef:
-                  fieldPath: metadata.namespace
             - name: API_UPSTREAM
-              value: http://backend.$(POD_NAMESPACE).svc.cluster.local:8080
+              valueFrom:
+                configMapKeyRef:
+                  name: scent-mood-runtime
+                  key: API_UPSTREAM
+
+          securityContext:
+            runAsNonRoot: true
+
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+
           readinessProbe:
             httpGet:
               path: /api/health
               port: 8080
+            periodSeconds: 3
+            timeoutSeconds: 2
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 2
