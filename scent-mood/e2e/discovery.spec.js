@@ -97,3 +97,47 @@ test('recovers from an incompatible refinement and fits a narrow screen', async 
   await expect(page.getByLabel('Time of day')).toHaveValue('Evening')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+test('loads the PostgreSQL catalog and saves an expanded catalog fragrance', async ({ request }) => {
+  const catalogResponse = await request.get('/api/catalog')
+  expect(catalogResponse.ok()).toBeTruthy()
+
+  const catalog = await catalogResponse.json()
+  expect(catalog.length).toBeGreaterThanOrEqual(28)
+
+  const fragrance = catalog.find(
+    item => item.id === 'the-language-of-glaciers'
+  )
+
+  expect(fragrance).toBeDefined()
+  expect(fragrance.name).toBe('The Language of Glaciers')
+
+  const initialShortlist = await request.get('/api/shortlist')
+  expect(initialShortlist.ok()).toBeTruthy()
+
+  try {
+    const saveResponse = await request.put(
+      '/api/shortlist/the-language-of-glaciers'
+    )
+
+    expect(saveResponse.status()).toBe(204)
+
+    const shortlistResponse = await request.get('/api/shortlist')
+    expect(shortlistResponse.ok()).toBeTruthy()
+
+    const shortlist = await shortlistResponse.json()
+
+    expect(shortlist).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'the-language-of-glaciers'
+        })
+      ])
+    )
+  } finally {
+    const removeResponse = await request.delete(
+      '/api/shortlist/the-language-of-glaciers'
+    )
+
+    expect(removeResponse.status()).toBe(204)
+  }
+})
