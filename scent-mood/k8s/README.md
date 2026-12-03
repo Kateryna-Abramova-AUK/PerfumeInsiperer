@@ -451,30 +451,20 @@ The experiment does not depend on local port-forwarding.
 
 ## Recorded experiments
 
-Three backend pod-failure experiments were performed during
-development and infrastructure refactoring.
+Four backend pod failure experiments were conducted.
 
-| Metric | Nov 28 | Dec 3 infrastructure | Dec 3 PostgreSQL |
-| --- | ---: | ---: | ---: |
-| Total requests | 107 | 81 | 90 |
-| Successful requests | 107 | 81 | 90 |
-| Requests during recovery | 73 | 47 | 56 |
-| Failed or invalid requests | 0 | 0 | 0 |
-| Recovery time | 18.265 s | 11.675 s | 13.974 s |
-| Maximum request interval | 380 ms | 257 ms | 314 ms |
-| Maximum latency | 380.2 ms | 115.2 ms | 314 ms |
+| Experiment | Total requests | During recovery | Failed | Recovery time |
+|---|---:|---:|---:|---:|
+| Initial HA | 107 | 73 | 0 | 18.265 s |
+| Infrastructure refactoring | 81 | 47 | 0 | 11.675 s |
+| PostgreSQL architecture | 90 | 56 | 0 | 13.974 s |
+| Published GHCR release | 88 | 55 | 0 | 13.792 s |
 
-All three experiments returned valid HTTP 200 responses.
+All 366 requests completed successfully, including 231 during backend recovery.
 
-The recovery times represent the interval between the deletion
-request and observed readiness of the replacement pod.
+Recovery times represent individual experimental observations, not guaranteed recovery times or controlled performance benchmarks.
 
-The measurements demonstrate successful application-level
-failover at the tested request rate. Differences between
-individual recovery times do not establish a causal performance
-improvement from refactoring.
-
-### Latest experiment: PostgreSQL-only architecture
+### Experiment: PostgreSQL-only architecture
 
 Date: December 3, 2026.
 
@@ -523,6 +513,43 @@ The replacement backend became Ready after 13.974 seconds.
 
 No failed or invalid responses were observed during the
 experiment at the measurement resolution.
+
+### Final experiment: published GHCR release
+
+The final experiment was performed using application images published
+by GitHub Actions and pinned by immutable SHA-256 digests.
+
+Both backend and frontend deployments had two Ready replicas
+distributed across two worker nodes. PostgreSQL continued running
+with its existing persistent volume.
+
+| Metric | Result |
+|---|---:|
+| Total HTTP requests | 88 |
+| Successful HTTP requests | 88 |
+| Requests before deletion | 12 |
+| Requests during recovery | 55 |
+| Requests after recovery | 21 |
+| Failed or invalid requests | 0 |
+| Replacement readiness time | 13.792 s |
+| Maximum request interval | 251.0 ms |
+| Maximum response latency | 234.3 ms |
+
+All requests returned HTTP 200. The surviving backend replica
+continued serving requests while Kubernetes created a replacement
+on the other worker node.
+
+No application outage was observed at the experiment's sampling
+resolution. This experiment validates backend pod failure recovery,
+not database or complete node failure tolerance.
+
+Evidence:
+
+- [HTTP request trace](evidence/2026-12-03-release/requests.csv)
+- [Experiment summary](evidence/2026-12-03-release/summary.json)
+
+Across all four recorded experiments, 366 HTTP requests completed
+successfully, including 231 requests during backend recovery.
 
 ### Recorded evidence
 
