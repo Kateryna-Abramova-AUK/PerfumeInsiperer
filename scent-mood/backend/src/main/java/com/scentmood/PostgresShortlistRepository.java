@@ -15,11 +15,16 @@ class PostgresShortlistRepository implements ShortlistRepository {
     }
 
     @Override
-    public List<String> saved(UUID visitor) {
+    public List<Fragrance> saved(UUID visitor) {
+        // One joined query: newest save first, inactive fragrances stay stored but hidden.
         return jdbc.sql("""
-            SELECT fragrance_id FROM shortlist_item
-            WHERE visitor_id = :visitor ORDER BY saved_at DESC, fragrance_id
-            """).param("visitor", visitor).query(String.class).list();
+            SELECT f.id, f.name, f.brand, f.notes, f.accords, f.moods,
+                   f.family, f.seasons, f.times, f.source_url
+            FROM shortlist_item s
+            JOIN fragrance f ON f.id = s.fragrance_id
+            WHERE s.visitor_id = :visitor AND f.active = true
+            ORDER BY s.saved_at DESC, s.fragrance_id
+            """).param("visitor", visitor).query(FragranceCatalog::mapFragrance).list();
     }
 
     @Override

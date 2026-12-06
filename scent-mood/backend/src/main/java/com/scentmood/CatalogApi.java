@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Stream;
 import java.util.UUID;
 
@@ -131,8 +130,7 @@ class CatalogApi {
                 .maxAge(Duration.ofDays(365)).build();
             response.header(HttpHeaders.SET_COOKIE, newCookie.toString());
         }
-        var saved = shortlist.saved(visitor).stream().map(catalog::find).flatMap(Optional::stream).toList();
-        return response.body(saved);
+        return response.body(shortlist.saved(visitor));
     }
 
     @PutMapping("/shortlist/{id}")

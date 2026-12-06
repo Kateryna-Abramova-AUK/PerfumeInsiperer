@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
-import { api } from './api'
+import { api, withVisitorLock } from './api'
 import { ErrorMessage, Footer, FragranceCard, Header, Section } from './shared'
 import { Catalog, Finder } from './discovery-pages'
 
@@ -15,7 +15,10 @@ function useResource(path) {
 
   useEffect(() => {
     const controller = new AbortController()
-    api(path, { signal: controller.signal }).then(setData).catch(reason => {
+    const { signal } = controller
+    const load = () => api(path, { signal })
+    const request = path === 'shortlist' ? withVisitorLock(signal, load) : load()
+    request.then(setData).catch(reason => {
       if (!controller.signal.aborted) setError(reason.message)
     })
     return () => controller.abort()

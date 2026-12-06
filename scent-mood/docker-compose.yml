@@ -45,7 +45,8 @@ services:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/health"]
+      # Checks Nginx itself, so an API outage does not mark the static frontend unhealthy.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
       interval: 3s
       timeout: 4s
       retries: 20
