@@ -7,6 +7,10 @@ and time of day.
 The application provides explainable recommendations, a searchable
 fragrance catalog, and a personal shortlist.
 
+## Product documentation
+
+The [Product Foundation](docs/project-tracker.md#product-foundation) links to the vision, requirements, roadmap, backlog, decisions, and current-state documentation. The tracker also records the active Foundation Sprint.
+
 ## Features
 
 - Mood-based fragrance recommendations.
@@ -386,7 +390,9 @@ cd ..
 ```
 
 The Playwright suite covers recommendations, catalog filtering,
-responsive behavior, shortlist operations, and PostgreSQL catalog
+responsive behavior, shortlist operations and ordering, two tabs
+opening the shortlist at the same time, browsers without Web Locks,
+behavior while the API is unavailable, and PostgreSQL catalog
 integration.
 
 Latest local verification:
@@ -394,8 +400,9 @@ Latest local verification:
 | Check | Result |
 | --- | --- |
 | Java unit tests | 6 passed |
-| Playwright against Docker Compose | 4 passed |
-| Playwright against Kubernetes | 4 passed |
+| Playwright against Docker Compose | 8 passed |
+| Playwright against Kubernetes | 4 passed (earlier release; the new tests have not yet run against the cluster) |
+| Backup and restore with a populated shortlist | Passed |
 | Frontend lint | Passed |
 | Production frontend build | Passed |
 | npm audit | 0 reported vulnerabilities |
@@ -426,6 +433,9 @@ The integration stage performs:
 - Playwright tests against PostgreSQL.
 - Nginx non-root and API proxy verification.
 - Shortlist persistence verification after backend replacement.
+- Backup and restore of a populated shortlist, checked through the API
+  with the original visitor cookie.
+- Frontend health and static pages while the backend is stopped.
 
 Maven and Playwright test reports are uploaded as workflow artifacts.
 Failure logs are collected before the test environment is removed.

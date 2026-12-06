@@ -97,6 +97,93 @@ test('recovers from an incompatible refinement and fits a narrow screen', async 
   await expect(page.getByLabel('Time of day')).toHaveValue('Evening')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })
+test('tabs opened together share one visitor, so a save is not stranded', async ({ browser, playwright, baseURL }) => {
+  const context = await browser.newContext({ baseURL })
+  const server = await playwright.request.newContext({ baseURL })
+  try {
+    // The server answers the first tab's cookie-less request at once, but the response (and its new
+    // visitor cookie) reaches the browser late, as on a slow connection. Without coordination the
+    // second tab gets its own visitor in the meantime, and the late cookie then strands its save.
+    let held = false
+    await context.route('**/api/shortlist', async route => {
+      if (held || route.request().method() !== 'GET') return route.continue()
+      held = true
+      const response = await server.get('/api/shortlist')
+      await new Promise(resolve => setTimeout(resolve, 2500))
+      await route.fulfill({ response })
+    })
+    const first = await context.newPage()
+    const second = await context.newPage()
+    const firstRequest = first.waitForRequest(request => request.url().endsWith('/api/shortlist'))
+    const firstLoad = first.goto('/shortlist')
+    await firstRequest
+
+    await second.goto('/catalog')
+    await second.getByRole('button', { name: 'Save Lost Cherry' }).click()
+    await expect(second.getByRole('button', { name: 'Remove Lost Cherry' })).toBeEnabled()
+    await firstLoad
+    await expect(first.getByRole('link', { name: 'Browse catalog' })
+      .or(first.getByRole('heading', { name: 'Lost Cherry', exact: true }))).toBeVisible()
+
+    await second.goto('/shortlist')
+    await expect(second.getByRole('heading', { name: 'Lost Cherry', exact: true })).toBeVisible()
+    await first.reload()
+    await expect(first.getByRole('heading', { name: 'Lost Cherry', exact: true })).toBeVisible()
+    await first.getByRole('button', { name: 'Remove Lost Cherry' }).click()
+    await expect(first.getByRole('link', { name: 'Browse catalog' })).toBeVisible()
+  } finally {
+    await context.close()
+    await server.dispose()
+  }
+})
+
+test('still saves and lists the shortlist in a browser without Web Locks', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'locks', { get: () => undefined }))
+  await page.goto('/catalog')
+  expect(await page.evaluate(() => navigator.locks)).toBeUndefined()
+  await page.getByRole('button', { name: 'Save Lost Cherry' }).click()
+  await expect(page.getByRole('button', { name: 'Remove Lost Cherry' })).toBeEnabled()
+  await page.goto('/shortlist')
+  await expect(page.getByRole('heading', { name: 'Lost Cherry', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Remove Lost Cherry' }).click()
+  await expect(page.getByRole('link', { name: 'Browse catalog' })).toBeVisible()
+})
+
+test('keeps pages usable and offers a retry while the API is unavailable', async ({ page }) => {
+  let down = true
+  await page.route('**/api/**', route => down
+    ? route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad Gateway</h1>' })
+    : route.continue())
+  await page.goto('/shortlist')
+  await expect(page.getByRole('heading', { name: 'Shortlist' })).toBeVisible()
+  const alert = page.getByRole('alert').filter({ hasText: 'The fragrance service is unavailable' })
+  await expect(alert).toBeVisible()
+
+  down = false
+  await alert.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByRole('link', { name: 'Browse catalog' })).toBeVisible()
+  await expect(alert).toHaveCount(0)
+})
+
+test('lists the shortlist newest first from one visitor only', async ({ request, playwright, baseURL }) => {
+  await request.get('/api/shortlist')
+  const ids = ['lost-cherry', 'the-language-of-glaciers']
+  try {
+    for (const id of ids) expect((await request.put('/api/shortlist/' + id)).status()).toBe(204)
+    const saved = await (await request.get('/api/shortlist')).json()
+    expect(saved.map(item => item.id)).toEqual([...ids].reverse())
+
+    const stranger = await playwright.request.newContext({ baseURL })
+    try {
+      expect(await (await stranger.get('/api/shortlist')).json()).toEqual([])
+    } finally {
+      await stranger.dispose()
+    }
+  } finally {
+    for (const id of ids) await request.delete('/api/shortlist/' + id)
+  }
+})
+
 test('loads the PostgreSQL catalog and saves an expanded catalog fragrance', async ({ request }) => {
   const catalogResponse = await request.get('/api/catalog')
   expect(catalogResponse.ok()).toBeTruthy()

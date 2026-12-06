@@ -67,9 +67,11 @@ spec:
               cpu: 250m
               memory: 128Mi
 
+          # Static content stays in service when the API or database is down;
+          # the backend Deployment owns API readiness.
           readinessProbe:
             httpGet:
-              path: /api/health
+              path: /
               port: 8080
             periodSeconds: 3
             timeoutSeconds: 2

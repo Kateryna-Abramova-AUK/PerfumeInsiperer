@@ -336,8 +336,30 @@ pg_restore --list "$BACKUP"
 
 Backup files must remain outside the Git repository.
 
-Archive creation and inspection have been tested. A complete
-database restoration has not yet been verified.
+### Restore (Docker Compose)
+
+Restoring replaces the whole database. Stop the backend first so it
+does not hold connections or write during the restore.
+
+```bash
+docker compose stop backend
+
+docker compose exec -T database sh -c \
+  'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+
+docker compose exec -T database sh -c \
+  'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' \
+  < "$BACKUP"
+
+docker compose up -d --no-deps --wait backend
+```
+
+Restoration has been verified with a populated shortlist. After the
+restore, the backend started without new migrations. All 28 active
+fragrances and 4 migration records were present. The saved items were
+returned through `/api/shortlist` for the original visitor cookie,
+newest first. CI runs this check on the job's temporary Compose
+database.
 
 Test restoration in an isolated database before using a backup
 for production recovery.
@@ -497,7 +519,8 @@ kubectl describe pod POD_NAME -n scent-mood-ha
 - PostgreSQL has one replica and remains a single point of failure.
 - Minikube uses local storage rather than a distributed database.
 - Local port-forwarding is intended for demonstration access.
-- Database backup restoration has not been fully tested.
+- Backup and restore are verified on Docker Compose. A Kubernetes
+  restore has not been rehearsed, and backups are not automated.
 - Pre-V004 backend rollback compatibility has not been verified.
 - Kubernetes deployment is manual after image publication.
 - External API ingestion and automatic S3 synchronization are planned

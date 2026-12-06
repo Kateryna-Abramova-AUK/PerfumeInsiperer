@@ -115,6 +115,48 @@ jobs:
 
           curl -fsS -b "$jar" -X DELETE "$api/shortlist/$fragrance"
 
+      - name: Verify populated shortlist survives backup and restore
+        run: |
+          # Drops and recreates the database of this job's temporary Compose stack.
+          # Refuse to run anywhere else, so a copied script cannot wipe a real database.
+          test "${GITHUB_ACTIONS:-}" = true || { echo 'Runs only in GitHub Actions'; exit 1; }
+
+          jar=$(mktemp)
+          dump=$(mktemp)
+          trap 'rm -f "$jar" "$dump"' EXIT
+
+          api=http://127.0.0.1:15173/api
+          fragrance=the-language-of-glaciers
+          db() { docker compose exec -T database sh -c "$1"; }
+
+          curl -fsS -c "$jar" "$api/shortlist"
+          curl -fsS -b "$jar" -X PUT "$api/shortlist/$fragrance"
+
+          db 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$dump"
+          docker compose stop backend
+          db 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+          db 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < "$dump"
+          docker compose up --no-deps --wait backend
+
+          curl -fsS --retry 5 --retry-delay 1 \
+            -b "$jar" "$api/shortlist" \
+            | grep -F "\"id\":\"$fragrance\""
+
+          curl -fsS -b "$jar" -X DELETE "$api/shortlist/$fragrance"
+
+      - name: Verify frontend stays available during an API outage
+        run: |
+          docker compose stop backend
+          sleep 10
+          # The newest frontend health probe ran while the API was down and must have passed.
+          last_probe=$(docker inspect -f '{{range .State.Health.Log}}{{.ExitCode}} {{end}}' \
+            "$(docker compose ps -q frontend)" | awk '{print $NF}')
+          printf 'Latest frontend health probe exit code: %s\n' "$last_probe"
+          test "$last_probe" = 0
+          curl -fsS http://127.0.0.1:15173/catalog | grep -F '<div id="root">'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:15173/api/health)" = 502
+          docker compose up --no-deps --wait backend
+
       - name: Capture failure logs
         if: failure()
         run: docker compose logs --no-color

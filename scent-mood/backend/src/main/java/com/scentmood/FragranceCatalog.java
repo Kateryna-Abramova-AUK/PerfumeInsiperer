@@ -26,7 +26,7 @@ class FragranceCatalog {
             WHERE active = true
             ORDER BY LOWER(name), id
             """)
-            .query(this::mapFragrance)
+            .query(FragranceCatalog::mapFragrance)
             .list();
     }
 
@@ -38,11 +38,11 @@ class FragranceCatalog {
             WHERE id = :id AND active = true
             """)
             .param("id", id)
-            .query(this::mapFragrance)
+            .query(FragranceCatalog::mapFragrance)
             .optional();
     }
 
-    private Fragrance mapFragrance(ResultSet rs, int rowNum)
+    static Fragrance mapFragrance(ResultSet rs, int rowNum)
         throws SQLException {
 
         return new Fragrance(
@@ -59,7 +59,7 @@ class FragranceCatalog {
         );
     }
 
-    private List<String> readArray(ResultSet rs, String column)
+    private static List<String> readArray(ResultSet rs, String column)
         throws SQLException {
 
         Array array = rs.getArray(column);
