@@ -80,12 +80,12 @@ Pull request `fix/foundation-stabilization`. A checkbox above is ticked only whe
 
 | Item | Implemented | Locally verified | CI verified | Deployed | Fully completed |
 | --- | --- | --- | --- | --- | --- |
-| OPS-01 Frontend readiness | Yes | Yes | Pending | No | No |
-| OPS-02 Visitor cookie race | Yes | Yes | Pending | No | No |
-| OPS-03 Joined shortlist query | Yes | Yes | Pending | No | No |
+| OPS-01 Frontend readiness | Yes | Yes | Yes (Compose) | No | No |
+| OPS-02 Visitor cookie race | Yes | Yes | Yes | No | No |
+| OPS-03 Joined shortlist query | Yes | Yes | Yes | No | No |
 | OPS-04 Repository entry point | Yes | Yes | n/a | n/a | No, awaiting merge |
-| OPS-05 Compose backup and restore | Yes | Yes | Pending | n/a | No |
-| OPS-06 CI stability and regression checks | Yes | Yes | Pending | n/a | No |
+| OPS-05 Compose backup and restore | Yes | Yes | Yes | n/a | No, awaiting merge |
+| OPS-06 CI stability and regression checks | Yes | Yes | Yes | n/a | No, awaiting merge |
 | OPS-07 Kubernetes restore rehearsal | No | No | No | No | No |
 | OPS-08 Automated backups | No | No | No | No | No |
 
@@ -96,6 +96,7 @@ Pull request `fix/foundation-stabilization`. A checkbox above is ticked only whe
 - **OPS-01 outages.** With the backend or database stopped, the frontend stayed healthy and `/` returned 200. `/api/health` returned 502 with the backend stopped and 500 with the database stopped.
 - **OPS-03 inactive fragrances.** A fragrance marked inactive was hidden while its saved row remained, and it reappeared when reactivated.
 - **OPS-05 restore.** Dump, drop, and restore returned the saved items for the original visitor cookie, with 28 active fragrances and 4 migrations.
+- **CI for PR #5 (2026-12-06, commit `b010540`).** [Push run](https://github.com/Kateryna-Abramova-AUK/PerfumeInsiperer/actions/runs/47590590537) and [pull request run](https://github.com/Kateryna-Abramova-AUK/PerfumeInsiperer/actions/runs/47590634668) both passed lint, unit tests, 8/8 Playwright tests with no retries, the backup and restore check, and the API-outage check.
 - **OPS-06 CI history.** All 12 runs on `main` passed and none needed a retry. The 4 failures were real defects on feature branches that later commits fixed.
 
 **Known limitations**
