@@ -134,12 +134,14 @@ They are not based on production load testing.
 
 | Workload | Startup | Readiness | Liveness |
 | --- | --- | --- | --- |
-| Frontend | — | HTTP `/api/health` | HTTP `/` |
+| Frontend | — | HTTP `/` | HTTP `/` |
 | Backend | HTTP `/api/health` | HTTP `/api/health` | TCP 8080 |
 | PostgreSQL | TCP 5432 | `pg_isready` | TCP 5432 |
 
 Readiness probes prevent unready pods from receiving normal
-Service traffic.
+Service traffic. The frontend probe checks Nginx only. An API or
+database outage therefore does not remove the static frontend from
+service, and the pages show a retryable error for API requests.
 
 Startup probes allow the backend and database to initialize
 before normal liveness checks begin.
